@@ -1,0 +1,233 @@
+import 'package:flutter/material.dart';
+import '../config/app_constants.dart';
+import '../config/app_theme.dart';
+import '../main.dart';
+import '../services/auth_subscription_service.dart';
+import 'login_screen.dart';
+import 'privacy_policy_screen.dart';
+import 'subscription_plan_screen.dart';
+
+class SettingsScreen extends StatefulWidget {
+  final VoidCallback onPlanUpdated;
+  const SettingsScreen({super.key, required this.onPlanUpdated});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _bizNameCtrl = TextEditingController();
+  final _gstinCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  String _selectedState = 'Assam (18)';
+  String _currentPlan = 'Free Plan';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final profile = await AuthSubscriptionService.getBusinessProfile();
+    final plan = await AuthSubscriptionService.getActivePlanName();
+    if (!mounted) return;
+    setState(() {
+      _bizNameCtrl.text = profile['bizName'] ?? '';
+      _gstinCtrl.text = profile['gstin'] ?? '';
+      _addressCtrl.text = profile['address'] ?? '';
+      _phoneCtrl.text = profile['phone'] ?? '';
+      _selectedState = profile['state'] ?? 'Assam (18)';
+      _currentPlan = plan;
+    });
+  }
+
+  Future<void> _saveProfile() async {
+    await AuthSubscriptionService.saveBusinessProfile(
+      bizName: _bizNameCtrl.text.trim().isEmpty
+          ? 'My Enterprise'
+          : _bizNameCtrl.text.trim(),
+      gstin: _gstinCtrl.text.trim(),
+      state: _selectedState,
+      address: _addressCtrl.text.trim(),
+      phone: _phoneCtrl.text.trim(),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Business profile saved successfully!'),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _bizNameCtrl.dispose();
+    _gstinCtrl.dispose();
+    _addressCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Subscription Status Card
+        Card(
+          color: AppTheme.primaryColor,
+          child: ListTile(
+            leading: const Icon(Icons.workspace_premium,
+                color: Colors.amber, size: 36),
+            title: Text(
+              _currentPlan,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text(
+              'Tap to manage or upgrade your plan',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            trailing: const Icon(Icons.arrow_forward_ios,
+                color: Colors.white, size: 16),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const SubscriptionPlanScreen()),
+              );
+              widget.onPlanUpdated();
+              _loadProfile();
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Business Profile Settings
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'My Business Details (Shown on Bill)',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _bizNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Company / Shop Name',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _gstinCtrl,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Your GSTIN Number',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: AppConstants.indianStates.contains(_selectedState)
+                      ? _selectedState
+                      : AppConstants.indianStates.first,
+                  decoration: const InputDecoration(
+                    labelText: 'Home State',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: AppConstants.indianStates
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _selectedState = val);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Phone',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _addressCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Business Address',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _saveProfile,
+                    child: const Text('Save Business Profile'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Dark Mode & Store Compliance
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(Icons.dark_mode_outlined),
+                title: const Text('Dark Mode'),
+                value: isDark,
+                onChanged: (val) {
+                  GstBillingApp.of(context)?.toggleTheme(val);
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy Policy & Terms'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const PrivacyPolicyScreen()),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title:
+                    const Text('Logout', style: TextStyle(color: Colors.red)),
+                onTap: () async {
+                  await AuthSubscriptionService.logout();
+                  if (!mounted) return;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    (route) => false,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 60),
+      ],
+    );
+  }
+}
