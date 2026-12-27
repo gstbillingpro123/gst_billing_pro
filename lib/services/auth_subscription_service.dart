@@ -8,18 +8,16 @@ class AuthSubscriptionService {
   static const String _keyUserContact = 'user_contact';
   static const String _keyLoginMethod = 'login_method';
 
-  // Subscription Keys
-  static const String _keyPlanType = 'plan_type'; // 'FREE', 'MONTHLY', 'YEARLY'
+  static const String _keyPlanType = 'plan_type';
   static const String _keyPlanExpiry = 'plan_expiry_ms';
 
-  // Business Profile Keys
   static const String _keyBizName = 'biz_name';
   static const String _keyBizGstin = 'biz_gstin';
   static const String _keyBizState = 'biz_state';
   static const String _keyBizAddress = 'biz_address';
   static const String _keyBizPhone = 'biz_phone';
+  static const String _keyBizUpi = 'biz_upi';
 
-  // Login Methods
   static Future<void> loginUser({
     required String name,
     required String contact,
@@ -51,7 +49,6 @@ class AuthSubscriptionService {
     await prefs.setBool(_keyIsLoggedIn, false);
   }
 
-  // Subscription Methods
   static Future<void> activateProPlan(String planType) async {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
@@ -91,13 +88,13 @@ class AuthSubscriptionService {
     return count < AppConstants.freeInvoiceLimit;
   }
 
-  // Business Details Methods
   static Future<void> saveBusinessProfile({
     required String bizName,
     required String gstin,
     required String state,
     required String address,
     required String phone,
+    String upiId = '',
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyBizName, bizName);
@@ -105,6 +102,7 @@ class AuthSubscriptionService {
     await prefs.setString(_keyBizState, state);
     await prefs.setString(_keyBizAddress, address);
     await prefs.setString(_keyBizPhone, phone);
+    await prefs.setString(_keyBizUpi, upiId);
   }
 
   static Future<Map<String, String>> getBusinessProfile() async {
@@ -115,6 +113,7 @@ class AuthSubscriptionService {
       'state': prefs.getString(_keyBizState) ?? 'Assam (18)',
       'address': prefs.getString(_keyBizAddress) ?? 'Guwahati, Assam',
       'phone': prefs.getString(_keyBizPhone) ?? '',
+      'upiId': prefs.getString(_keyBizUpi) ?? '',
     };
   }
 }
