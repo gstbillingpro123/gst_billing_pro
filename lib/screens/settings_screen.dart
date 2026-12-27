@@ -20,6 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _gstinCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _upiCtrl = TextEditingController();
   String _selectedState = 'Assam (18)';
   String _currentPlan = 'Free Plan';
 
@@ -38,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _gstinCtrl.text = profile['gstin'] ?? '';
       _addressCtrl.text = profile['address'] ?? '';
       _phoneCtrl.text = profile['phone'] ?? '';
+      _upiCtrl.text = profile['upiId'] ?? '';
       _selectedState = profile['state'] ?? 'Assam (18)';
       _currentPlan = plan;
     });
@@ -52,11 +54,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       state: _selectedState,
       address: _addressCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
+      upiId: _upiCtrl.text.trim(),
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Business profile saved successfully!'),
+        content: Text('Business profile & UPI QR settings saved!'),
         backgroundColor: Colors.green,
       ),
     );
@@ -68,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _gstinCtrl.dispose();
     _addressCtrl.dispose();
     _phoneCtrl.dispose();
+    _upiCtrl.dispose();
     super.dispose();
   }
 
@@ -78,7 +82,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Subscription Status Card
         Card(
           color: AppTheme.primaryColor,
           child: ListTile(
@@ -108,7 +111,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Business Profile Settings
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -133,6 +135,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Your GSTIN Number',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _upiCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'UPI ID for Bill QR Code (Pro Feature)',
+                    hintText: 'e.g. yourshop@okaxis',
+                    prefixIcon: Icon(Icons.qr_code_2),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -183,7 +195,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Dark Mode & Store Compliance
         Card(
           child: Column(
             children: [
@@ -226,7 +237,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 60),
+        const SizedBox(height: 40),
       ],
     );
   }
