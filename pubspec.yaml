@@ -18,6 +18,7 @@ dependencies:
   path_provider: any
   share_plus: any
   razorpay_flutter: any
+  google_sign_in: any
   cupertino_icons: any
 
 dev_dependencies:
