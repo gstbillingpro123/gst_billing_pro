@@ -19,7 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   int _adminTapCount = 0;
 
-  // Your New GST Billing Pro OAuth Web Client ID
+  // Your Complete GST Billing Pro OAuth Web Client ID
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
     serverClientId:
