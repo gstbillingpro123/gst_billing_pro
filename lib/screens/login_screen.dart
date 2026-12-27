@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../config/app_constants.dart';
 import '../config/app_theme.dart';
 import '../services/auth_subscription_service.dart';
@@ -17,6 +18,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final _contactController = TextEditingController();
   bool _isLoading = false;
   int _adminTapCount = 0;
+
+  // Your New GST Billing Pro OAuth Web Client ID
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId:
+        'googleusercontent.com',
+  );
 
   void _handleSecretAdminTap() {
     _adminTapCount++;
@@ -167,87 +175,43 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _showGmailEntryDialog() {
-    final gmailCtrl = TextEditingController();
-    final bizCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            _buildGoogleColorLogo(size: 26),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Sign in with Google',
-                style: TextStyle(fontSize: 18),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: bizCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Your Name / Shop Name',
-                prefixIcon: Icon(Icons.storefront),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: gmailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Enter your Gmail ID *',
-                hintText: 'yourname@gmail.com',
-                prefixIcon: Icon(Icons.email_outlined),
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+  Future<void> _handleNativeGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      await _googleSignIn.signOut();
+      final GoogleSignInAccount? account = await _googleSignIn.signIn();
+
+      if (account != null) {
+        await AuthSubscriptionService.loginUser(
+          name: account.displayName ?? account.email.split('@').first,
+          contact: account.email,
+          method: 'Google Account',
+        );
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SubscriptionPlanScreen(isFromLogin: true),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final email = gmailCtrl.text.trim();
-              if (!email.contains('@')) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please enter a valid Gmail address'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-                return;
-              }
-              await AuthSubscriptionService.loginUser(
-                name: bizCtrl.text.trim().isEmpty
-                    ? email.split('@').first
-                    : bizCtrl.text.trim(),
-                contact: email,
-                method: 'Google Account',
-              );
-              if (!mounted) return;
-              Navigator.pop(ctx);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      const SubscriptionPlanScreen(isFromLogin: true),
-                ),
-              );
-            },
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
-    );
+        );
+        return;
+      } else {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        return;
+      }
+    } catch (error) {
+      debugPrint('Google Sign-In Error: $error');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Google Sign-In Error: $error'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Widget _buildGoogleColorLogo({double size = 24}) {
@@ -263,10 +227,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [
-              Color(0xFF4285F4), // Blue
-              Color(0xFFEA4335), // Red
-              Color(0xFFFBBC05), // Yellow
-              Color(0xFF34A853), // Green
+              Color(0xFF4285F4),
+              Color(0xFFEA4335),
+              Color(0xFFFBBC05),
+              Color(0xFF34A853),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -347,12 +311,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 22),
 
-                        // Colorful Google Sign-In Button
+                        // Native Google Account Picker Button
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton(
                             onPressed:
-                                _isLoading ? null : _showGmailEntryDialog,
+                                _isLoading ? null : _handleNativeGoogleSignIn,
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               side: BorderSide(color: Colors.grey.shade300),
