@@ -6,6 +6,7 @@ import '../models/invoice_model.dart';
 import '../services/auth_subscription_service.dart';
 import '../widgets/stat_box.dart';
 import 'create_invoice_screen.dart';
+import 'gst_report_screen.dart';
 import 'subscription_plan_screen.dart';
 
 class DashboardTab extends StatefulWidget {
@@ -66,7 +67,6 @@ class _DashboardTabState extends State<DashboardTab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Top Business Welcome Banner
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -142,9 +142,41 @@ class _DashboardTabState extends State<DashboardTab> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
-          // 4 Colorful Stat Boxes
+          // GSTR-1 CA Report Quick Banner
+          Card(
+            color: AppTheme.accentTeal.withOpacity(0.1),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: AppTheme.accentTeal.withOpacity(0.4)),
+            ),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppTheme.accentTeal,
+                child: Icon(Icons.analytics_rounded, color: Colors.white),
+              ),
+              title: const Text(
+                'GSTR-1 Tax Summary Report',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              subtitle: const Text(
+                'View CGST/SGST/IGST & Export CA PDF',
+                style: TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const GstReportScreen()),
+                );
+                _loadDashboardData();
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -251,7 +283,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
               ),
             ),
-          const SizedBox(height: 60),
+          const SizedBox(height: 70),
         ],
       ),
     );
