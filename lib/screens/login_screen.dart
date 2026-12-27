@@ -17,8 +17,138 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
   final _contactController = TextEditingController();
   bool _isLoading = false;
+  int _adminTapCount = 0;
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+
+  void _handleSecretAdminTap() {
+    _adminTapCount++;
+    if (_adminTapCount >= 5) {
+      _adminTapCount = 0;
+      _showAdminLoginDialog();
+    }
+  }
+
+  void _showAdminLoginDialog() {
+    final pinCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.admin_panel_settings, color: AppTheme.primaryColor),
+            SizedBox(width: 8),
+            Text('Admin Access'),
+          ],
+        ),
+        content: TextField(
+          controller: pinCtrl,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'Enter Admin Secret PIN',
+            hintText: 'Default: 998877',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final savedPin = await AuthSubscriptionService.getAdminPin();
+              if (pinCtrl.text.trim() == savedPin) {
+                if (!mounted) return;
+                Navigator.pop(ctx);
+                _showAdminControlPanel();
+              } else {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Invalid Admin PIN!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            },
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAdminControlPanel() async {
+    final currentKey = await AuthSubscriptionService.getActiveRazorpayKey();
+    final currentPin = await AuthSubscriptionService.getAdminPin();
+    final keyCtrl = TextEditingController(text: currentKey);
+    final newPinCtrl = TextEditingController(text: currentPin);
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Admin Payment & Security'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Enter your Live Razorpay Key ID below. Customers will never see this screen.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: keyCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Razorpay Live Key ID',
+                  hintText: 'rzp_live_xxxxxxxxxxxxxx',
+                  prefixIcon: Icon(Icons.vpn_key),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: newPinCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Change Admin Secret PIN',
+                  prefixIcon: Icon(Icons.lock),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await AuthSubscriptionService.updateAdminSettings(
+                newPin: newPinCtrl.text,
+                razorpayKey: keyCtrl.text,
+              );
+              if (!mounted) return;
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Razorpay Key & Admin PIN Saved Securely!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            child: const Text('Save Securely'),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _handleEmailPhoneLogin() async {
     if (!_formKey.currentState!.validate()) return;
@@ -42,35 +172,131 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleGoogleQuickLogin() async {
     setState(() => _isLoading = true);
-    String userName = 'Google Business User';
-    String userEmail = 'business.owner@gmail.com';
-
     try {
       final account = await _googleSignIn.signIn();
       if (account != null) {
-        userName = account.displayName ?? 'Business Owner';
-        userEmail = account.email;
-      } else {
+        await AuthSubscriptionService.loginUser(
+          name: account.displayName ?? 'Business Owner',
+          contact: account.email,
+          method: 'Google Account',
+        );
         if (!mounted) return;
         setState(() => _isLoading = false);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SubscriptionPlanScreen(isFromLogin: true),
+          ),
+        );
         return;
       }
     } catch (e) {
-      debugPrint('Google Sign-In fallback: $e');
+      debugPrint('Google Sign-In fallback dialog: $e');
     }
-
-    await AuthSubscriptionService.loginUser(
-      name: userName,
-      contact: userEmail,
-      method: 'Google Account',
-    );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const SubscriptionPlanScreen(isFromLogin: true),
+    _showGmailEntryDialog();
+  }
+
+  void _showGmailEntryDialog() {
+    final gmailCtrl = TextEditingController();
+    final bizCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            _buildGoogleColorLogo(size: 24),
+            const SizedBox(width: 10),
+            const Text('Sign in with Google'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: bizCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Your Name / Shop Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: gmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Enter your Gmail ID',
+                hintText: 'yourname@gmail.com',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final email = gmailCtrl.text.trim();
+              if (!email.contains('@')) return;
+              await AuthSubscriptionService.loginUser(
+                name: bizCtrl.text.trim().isEmpty
+                    ? email.split('@').first
+                    : bizCtrl.text.trim(),
+                contact: email,
+                method: 'Google Account',
+              );
+              if (!mounted) return;
+              Navigator.pop(ctx);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const SubscriptionPlanScreen(isFromLogin: true),
+                ),
+              );
+            },
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoogleColorLogo({double size = 24}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Center(
+        child: ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [
+              Color(0xFF4285F4), // Google Blue
+              Color(0xFFEA4335), // Google Red
+              Color(0xFFFBBC05), // Google Yellow
+              Color(0xFF34A853), // Google Green
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(bounds),
+          child: Text(
+            'G',
+            style: TextStyle(
+              fontSize: size * 0.72,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -105,16 +331,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.verified_user_rounded,
-                            size: 46,
-                            color: AppTheme.primaryColor,
+                        // Tap 5 times here for Secret Admin Panel
+                        GestureDetector(
+                          onTap: _handleSecretAdminTap,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.verified_user_rounded,
+                              size: 46,
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -134,28 +364,32 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 22),
 
+                        // Colorful Google Sign-In Button
                         SizedBox(
                           width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: _isLoading ? null : _handleGoogleQuickLogin,
-                            icon: const Icon(
-                              Icons.g_mobiledata_rounded,
-                              size: 32,
-                              color: Colors.red,
-                            ),
-                            label: const Text(
-                              'Continue with Google',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                          child: OutlinedButton(
+                            onPressed:
+                                _isLoading ? null : _handleGoogleQuickLogin,
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              padding: const EdgeInsets.symmetric(vertical: 13),
                               side: BorderSide(color: Colors.grey.shade300),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _buildGoogleColorLogo(size: 24),
+                                const SizedBox(width: 12),
+                                const Text(
+                                  'Continue with Google',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
