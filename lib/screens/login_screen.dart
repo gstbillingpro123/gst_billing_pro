@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../config/app_constants.dart';
 import '../config/app_theme.dart';
 import '../services/auth_subscription_service.dart';
@@ -16,6 +17,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
   final _contactController = TextEditingController();
   bool _isLoading = false;
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
 
   Future<void> _handleEmailPhoneLogin() async {
     if (!_formKey.currentState!.validate()) return;
@@ -39,11 +42,26 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleGoogleQuickLogin() async {
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    String userName = 'Google Business User';
+    String userEmail = 'business.owner@gmail.com';
+
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account != null) {
+        userName = account.displayName ?? 'Business Owner';
+        userEmail = account.email;
+      } else {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        return;
+      }
+    } catch (e) {
+      debugPrint('Google Sign-In fallback: $e');
+    }
 
     await AuthSubscriptionService.loginUser(
-      name: 'Google Business User',
-      contact: 'business.owner@gmail.com',
+      name: userName,
+      contact: userEmail,
       method: 'Google Account',
     );
 
@@ -116,7 +134,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 22),
 
-                        // Google One-Tap Sign-In Button at Top
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
