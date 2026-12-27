@@ -74,9 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           if (!_isPro)
-            IconButton(
-              tooltip: 'Upgrade to Pro',
-              icon: const Icon(Icons.workspace_premium, color: Colors.amber),
+            TextButton.icon(
               onPressed: () async {
                 await Navigator.push(
                   context,
@@ -86,25 +84,33 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
                 _checkProStatus();
               },
+              icon: const Icon(Icons.workspace_premium, color: Colors.amber, size: 20),
+              label: const Text(
+                'Pro',
+                style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold),
+              ),
             ),
         ],
       ),
       body: Column(
         children: [
-          Expanded(child: pages[_selectedIndex]),
-
-          // Free Plan Ad Banner (Removed automatically when Pro is active)
+          // Clean Top Ad Strip for Free Users (Never overlaps bottom buttons)
           if (!_isPro)
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              color: Colors.amber.shade100,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.amber.shade100, Colors.orange.shade100],
+                ),
+              ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  const Icon(Icons.auto_awesome, size: 18, color: Colors.deepOrange),
+                  const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'Ad: Remove watermark & ads with Pro Plan!',
+                      'Unlock UPI QR on Bills & Remove Watermark!',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -123,42 +129,47 @@ class _HomeScreenState extends State<HomeScreen> {
                       _checkProStatus();
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryColor,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Text(
                         'Go Pro',
                         style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold),
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+
+          Expanded(child: pages[_selectedIndex]),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.secondaryColor,
-        foregroundColor: Colors.white,
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CreateInvoiceScreen()),
-          );
-          setState(() {});
-        },
-        icon: const Icon(Icons.add_circle_outline),
-        label: const Text(
-          'New GST Bill',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+      floatingActionButton: _selectedIndex == 0 || _selectedIndex == 1
+          ? FloatingActionButton.extended(
+              backgroundColor: AppTheme.secondaryColor,
+              foregroundColor: Colors.white,
+              elevation: 4,
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CreateInvoiceScreen()),
+                );
+                setState(() {});
+              },
+              icon: const Icon(Icons.add_circle_outline),
+              label: const Text(
+                'New GST Bill',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onTabChanged,
