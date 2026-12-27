@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import '../config/app_constants.dart';
 import '../config/app_theme.dart';
 import '../services/auth_subscription_service.dart';
@@ -18,8 +17,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _contactController = TextEditingController();
   bool _isLoading = false;
   int _adminTapCount = 0;
-
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
 
   void _handleSecretAdminTap() {
     _adminTapCount++;
@@ -170,35 +167,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _handleGoogleQuickLogin() async {
-    setState(() => _isLoading = true);
-    try {
-      final account = await _googleSignIn.signIn();
-      if (account != null) {
-        await AuthSubscriptionService.loginUser(
-          name: account.displayName ?? 'Business Owner',
-          contact: account.email,
-          method: 'Google Account',
-        );
-        if (!mounted) return;
-        setState(() => _isLoading = false);
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const SubscriptionPlanScreen(isFromLogin: true),
-          ),
-        );
-        return;
-      }
-    } catch (e) {
-      debugPrint('Google Sign-In fallback dialog: $e');
-    }
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-    _showGmailEntryDialog();
-  }
-
   void _showGmailEntryDialog() {
     final gmailCtrl = TextEditingController();
     final bizCtrl = TextEditingController();
@@ -207,9 +175,14 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            _buildGoogleColorLogo(size: 24),
+            _buildGoogleColorLogo(size: 26),
             const SizedBox(width: 10),
-            const Text('Sign in with Google'),
+            const Expanded(
+              child: Text(
+                'Sign in with Google',
+                style: TextStyle(fontSize: 18),
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -219,16 +192,18 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: bizCtrl,
               decoration: const InputDecoration(
                 labelText: 'Your Name / Shop Name',
+                prefixIcon: Icon(Icons.storefront),
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextField(
               controller: gmailCtrl,
               keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
-                labelText: 'Enter your Gmail ID',
+                labelText: 'Enter your Gmail ID *',
                 hintText: 'yourname@gmail.com',
+                prefixIcon: Icon(Icons.email_outlined),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -242,7 +217,15 @@ class _LoginScreenState extends State<LoginScreen> {
           ElevatedButton(
             onPressed: () async {
               final email = gmailCtrl.text.trim();
-              if (!email.contains('@')) return;
+              if (!email.contains('@')) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please enter a valid Gmail address'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                return;
+              }
               await AuthSubscriptionService.loginUser(
                 name: bizCtrl.text.trim().isEmpty
                     ? email.split('@').first
@@ -280,10 +263,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             colors: [
-              Color(0xFF4285F4), // Google Blue
-              Color(0xFFEA4335), // Google Red
-              Color(0xFFFBBC05), // Google Yellow
-              Color(0xFF34A853), // Google Green
+              Color(0xFF4285F4), // Blue
+              Color(0xFFEA4335), // Red
+              Color(0xFFFBBC05), // Yellow
+              Color(0xFF34A853), // Green
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -369,7 +352,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: double.infinity,
                           child: OutlinedButton(
                             onPressed:
-                                _isLoading ? null : _handleGoogleQuickLogin,
+                                _isLoading ? null : _showGmailEntryDialog,
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               side: BorderSide(color: Colors.grey.shade300),
