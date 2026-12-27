@@ -4,7 +4,7 @@ class AppConstants {
   static const String appVersion = '1.0.0';
   static const String currencySymbol = '₹';
 
-  // Razorpay Key (Replace with your Live Key ID from Razorpay Dashboard)
+  // Replace 'rzp_test_1DP5mmOlF5G5ag' with your Razorpay Live Key ID (e.g. rzp_live_xxxxxxxx)
   static const String razorpayKeyId = 'rzp_test_1DP5mmOlF5G5ag';
 
   // Subscription Plans
