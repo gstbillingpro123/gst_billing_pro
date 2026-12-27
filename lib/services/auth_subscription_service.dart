@@ -18,6 +18,34 @@ class AuthSubscriptionService {
   static const String _keyBizPhone = 'biz_phone';
   static const String _keyBizUpi = 'biz_upi';
 
+  // Secret Admin Keys
+  static const String _keyAdminPin = 'admin_secret_pin';
+  static const String _keyLiveRazorpay = 'live_razorpay_key';
+
+  // Admin Methods
+  static Future<String> getAdminPin() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyAdminPin) ?? '998877'; // Default Admin PIN
+  }
+
+  static Future<void> updateAdminSettings({
+    required String newPin,
+    required String razorpayKey,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (newPin.trim().isNotEmpty) {
+      await prefs.setString(_keyAdminPin, newPin.trim());
+    }
+    await prefs.setString(_keyLiveRazorpay, razorpayKey.trim());
+  }
+
+  static Future<String> getActiveRazorpayKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedKey = prefs.getString(_keyLiveRazorpay) ?? '';
+    return savedKey.isNotEmpty ? savedKey : AppConstants.razorpayKeyId;
+  }
+
+  // User Login Methods
   static Future<void> loginUser({
     required String name,
     required String contact,
@@ -49,6 +77,7 @@ class AuthSubscriptionService {
     await prefs.setBool(_keyIsLoggedIn, false);
   }
 
+  // Subscription Methods
   static Future<void> activateProPlan(String planType) async {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
@@ -88,6 +117,7 @@ class AuthSubscriptionService {
     return count < AppConstants.freeInvoiceLimit;
   }
 
+  // Business Details Methods
   static Future<void> saveBusinessProfile({
     required String bizName,
     required String gstin,
