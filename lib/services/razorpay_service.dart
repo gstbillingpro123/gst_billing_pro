@@ -20,26 +20,29 @@ class RazorpayService {
     _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
   }
 
-  void openCheckout({
-    required String planType, // 'MONTHLY' or 'YEARLY'
+  Future<void> openCheckout({
+    required String planType,
     required String userName,
     required String userContact,
-  }) {
+  }) async {
     _selectedPlan = planType;
     final double amount = planType == 'YEARLY'
         ? AppConstants.yearlyPlanPrice
         : AppConstants.monthlyPlanPrice;
 
+    final activeKey = await AuthSubscriptionService.getActiveRazorpayKey();
+
     var options = {
-      'key': AppConstants.razorpayKeyId,
-      'amount': (amount * 100).toInt(), // Amount in paise
+      'key': activeKey,
+      'amount': (amount * 100).toInt(),
       'name': AppConstants.appName,
       'description': planType == 'YEARLY'
           ? 'Pro Yearly Subscription (₹1199)'
           : 'Pro Monthly Subscription (₹199)',
       'prefill': {
         'contact': userContact.contains('@') ? '9999999999' : userContact,
-        'email': userContact.contains('@') ? userContact : 'customer@gstbilling.in',
+        'email':
+            userContact.contains('@') ? userContact : 'customer@gstbilling.in',
       },
       'theme': {
         'color': '#4F46E5',
