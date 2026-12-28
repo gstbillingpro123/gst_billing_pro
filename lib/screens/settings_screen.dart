@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../config/app_constants.dart';
 import '../config/app_theme.dart';
+import '../database/db_helper.dart';
 import '../main.dart';
 import '../services/auth_subscription_service.dart';
 import 'login_screen.dart';
@@ -23,6 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _upiCtrl = TextEditingController();
   String _selectedState = 'Assam (18)';
   String _currentPlan = 'Free Plan';
+  bool _isPro = false;
 
   @override
   void initState() {
@@ -33,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadProfile() async {
     final profile = await AuthSubscriptionService.getBusinessProfile();
     final plan = await AuthSubscriptionService.getActivePlanName();
+    final pro = await AuthSubscriptionService.isProActive();
     if (!mounted) return;
     setState(() {
       _bizNameCtrl.text = profile['bizName'] ?? '';
@@ -42,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _upiCtrl.text = profile['upiId'] ?? '';
       _selectedState = profile['state'] ?? 'Assam (18)';
       _currentPlan = plan;
+      _isPro = pro;
     });
   }
 
@@ -62,6 +70,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: Text('Business profile & UPI QR settings saved!'),
         backgroundColor: Colors.green,
       ),
+    );
+  }
+
+  Future<void> _exportBusinessBackup() async {
+    if (!_isPro) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SubscriptionPlanScreen()),
+      );
+      widget.onPlanUpdated();
+      _loadProfile();
+      return;
+    }
+
+    final invoices = await DBHelper.instance.getAllInvoices();
+    final products = await DBHelper.instance.getAllProducts();
+    final customers = await DBHelper.instance.getAllCustomers();
+    final biz = await AuthSubscriptionService.getBusinessProfile();
+
+    final backupMap = {
+      'app': AppConstants.appName,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'business': biz,
+      'totalInvoices': invoices.length,
+      'totalProducts': products.length,
+      'totalCustomers': customers.length,
+      'invoices': invoices
+          .map((e) => {
+                'number': e.invoiceNumber,
+                'date': e.date,
+                'customer': e.customerName,
+                'subtotal': e.subtotal,
+                'tax': e.totalTax,
+                'grandTotal': e.grandTotal,
+              })
+          .toList(),
+    };
+
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/GST_Billing_Pro_Backup.json');
+    await file.writeAsString(const JsonEncoder.withIndent('  ').convert(backupMap));
+
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'GST Billing Pro Full Business Backup File',
     );
   }
 
@@ -195,9 +248,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 12),
 
+        // Pro Data Backup Card
         Card(
           child: Column(
             children: [
+              ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined,
+                    color: AppTheme.accentTeal),
+                title: const Text('Backup Business Data (Drive / Share)'),
+                subtitle: Text(_isPro
+                    ? 'Export all bills & tax records safely'
+                    : 'Pro Feature • Tap to unlock backup'),
+                trailing: Icon(_isPro ? Icons.share : Icons.lock, size: 18),
+                onTap: _exportBusinessBackup,
+              ),
+              const Divider(height: 1),
               SwitchListTile(
                 secondary: const Icon(Icons.dark_mode_outlined),
                 title: const Text('Dark Mode'),
