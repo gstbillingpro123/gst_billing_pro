@@ -17,22 +17,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
   final _contactController = TextEditingController();
   bool _isLoading = false;
-  int _adminTapCount = 0;
 
-  // Your Complete GST Billing Pro OAuth Web Client ID
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
     serverClientId:
         'googleusercontent.com',
   );
-
-  void _handleSecretAdminTap() {
-    _adminTapCount++;
-    if (_adminTapCount >= 5) {
-      _adminTapCount = 0;
-      _showAdminLoginDialog();
-    }
-  }
 
   void _showAdminLoginDialog() {
     final pinCtrl = TextEditingController();
@@ -43,7 +33,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Icon(Icons.admin_panel_settings, color: AppTheme.primaryColor),
             SizedBox(width: 8),
-            Text('Admin Access'),
+            Text('Admin Login'),
           ],
         ),
         content: TextField(
@@ -52,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(
             labelText: 'Enter Admin Secret PIN',
-            hintText: 'Default: 998877',
+            hintText: 'Default PIN: 998877',
             border: OutlineInputBorder(),
           ),
         ),
@@ -78,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 );
               }
             },
-            child: const Text('Verify'),
+            child: const Text('Login as Admin'),
           ),
         ],
       ),
@@ -95,13 +85,19 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Admin Payment & Security'),
+        title: const Row(
+          children: [
+            Icon(Icons.security, color: Colors.green),
+            SizedBox(width: 8),
+            Expanded(child: Text('Admin Payment Control')),
+          ],
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'Enter your Live Razorpay Key ID below. Customers will never see this screen.',
+                'Enter your Razorpay Live Key ID below. Customers cannot access this panel without your PIN.',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 12),
@@ -143,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Razorpay Key & Admin PIN Saved Securely!'),
+                  content: Text('Razorpay Live Key & Admin PIN Saved!'),
                   backgroundColor: Colors.green,
                 ),
               );
@@ -266,153 +262,176 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
-              child: Card(
-                elevation: 8,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Tap 5 times here for Secret Admin Panel
-                        GestureDetector(
-                          onTap: _handleSecretAdminTap,
-                          child: Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.verified_user_rounded,
-                              size: 46,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Welcome to ${AppConstants.appName}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Sign in to manage GST invoices & business reports',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: Colors.grey),
-                        ),
-                        const SizedBox(height: 22),
-
-                        // Native Google Account Picker Button
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed:
-                                _isLoading ? null : _handleNativeGoogleSignIn,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              side: BorderSide(color: Colors.grey.shade300),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryColor.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.verified_user_rounded,
+                                size: 46,
+                                color: AppTheme.primaryColor,
                               ),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _buildGoogleColorLogo(size: 24),
-                                const SizedBox(width: 12),
-                                const Text(
-                                  'Continue with Google',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Welcome to ${AppConstants.appName}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Sign in to manage GST invoices & business reports',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(fontSize: 13, color: Colors.grey),
+                            ),
+                            const SizedBox(height: 22),
+
+                            // Native Google Account Picker Button
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed: _isLoading
+                                    ? null
+                                    : _handleNativeGoogleSignIn,
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 13),
+                                  side: BorderSide(color: Colors.grey.shade300),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _buildGoogleColorLogo(size: 24),
+                                    const SizedBox(width: 12),
+                                    const Text(
+                                      'Continue with Google',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+                            const Row(
+                              children: [
+                                Expanded(child: Divider()),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
+                                  child: Text('OR LOGIN WITH EMAIL / PHONE',
+                                      style: TextStyle(
+                                          fontSize: 11, color: Colors.grey)),
+                                ),
+                                Expanded(child: Divider()),
                               ],
                             ),
-                          ),
-                        ),
+                            const SizedBox(height: 18),
 
-                        const SizedBox(height: 18),
-                        const Row(
-                          children: [
-                            Expanded(child: Divider()),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
-                              child: Text('OR LOGIN WITH EMAIL / PHONE',
-                                  style: TextStyle(
-                                      fontSize: 11, color: Colors.grey)),
+                            TextFormField(
+                              controller: _nameController,
+                              decoration: InputDecoration(
+                                labelText: 'Your Name / Business Name',
+                                prefixIcon: const Icon(Icons.person_outline),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              validator: (val) =>
+                                  val == null || val.trim().isEmpty
+                                      ? 'Please enter your name'
+                                      : null,
                             ),
-                            Expanded(child: Divider()),
+                            const SizedBox(height: 14),
+                            TextFormField(
+                              controller: _contactController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                labelText: 'Email Address or Mobile Number',
+                                prefixIcon:
+                                    const Icon(Icons.contact_mail_outlined),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              validator: (val) =>
+                                  val == null || val.trim().length < 5
+                                      ? 'Enter valid email or phone number'
+                                      : null,
+                            ),
+                            const SizedBox(height: 22),
+
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed:
+                                    _isLoading ? null : _handleEmailPhoneLogin,
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Login & Continue',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 18),
-
-                        TextFormField(
-                          controller: _nameController,
-                          decoration: InputDecoration(
-                            labelText: 'Your Name / Business Name',
-                            prefixIcon: const Icon(Icons.person_outline),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          validator: (val) => val == null || val.trim().isEmpty
-                              ? 'Please enter your name'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _contactController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            labelText: 'Email Address or Mobile Number',
-                            prefixIcon: const Icon(Icons.contact_mail_outlined),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          validator: (val) => val == null || val.trim().length < 5
-                              ? 'Enter valid email or phone number'
-                              : null,
-                        ),
-                        const SizedBox(height: 22),
-
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed:
-                                _isLoading ? null : _handleEmailPhoneLogin,
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Login & Continue',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 16),
+
+                  // Clear Visible Admin Login Button at Bottom
+                  TextButton.icon(
+                    onPressed: _showAdminLoginDialog,
+                    icon: const Icon(Icons.admin_panel_settings_outlined,
+                        color: Colors.white70, size: 18),
+                    label: const Text(
+                      'Admin Login',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
