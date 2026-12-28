@@ -44,6 +44,12 @@ class RazorpayService {
         'email':
             userContact.contains('@') ? userContact : 'customer@gstbilling.in',
       },
+      'method': {
+        'upi': true,
+        'card': true,
+        'netbanking': true,
+        'wallet': true,
+      },
       'theme': {
         'color': '#4F46E5',
       }
