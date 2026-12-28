@@ -18,9 +18,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _contactController = TextEditingController();
   bool _isLoading = false;
 
+  // Complete Web Client ID joined cleanly so nothing gets cut off
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId:
+    serverClientId: '850924081461-'
         'googleusercontent.com',
   );
 
