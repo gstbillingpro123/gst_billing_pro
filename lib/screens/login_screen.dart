@@ -21,8 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
   // Complete Web Client ID joined cleanly so nothing gets cut off
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId: '850924081461-'
-        'googleusercontent.com',
+        serverClientId: '850924081461-hoq2ptb828ld8q3dqttvmueaf5pnrs6u.apps.googleusercontent.com',
+
   );
 
   void _showAdminLoginDialog() {
